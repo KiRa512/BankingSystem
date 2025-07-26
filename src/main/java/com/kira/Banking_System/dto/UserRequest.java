@@ -14,6 +14,7 @@ public class UserRequest {
     private String firstname;
     private String lastname;
     private String email;
+    private String password;
     private String gender;
     private String stateOfOrigin;
     private String address;

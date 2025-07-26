@@ -1,16 +1,22 @@
 package com.kira.Banking_System.controllers;
 
 import com.kira.Banking_System.dto.*;
+import com.kira.Banking_System.entity.Transaction;
+import com.kira.Banking_System.service.impl.TransactionService;
 import com.kira.Banking_System.service.impl.UserService;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
 public class UserController {
     private final UserService userService;
+    private final TransactionService transactionService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService , TransactionService transactionService) {
         this.userService = userService;
+        this.transactionService = transactionService;
     }
 
     @PostMapping
@@ -42,5 +48,12 @@ public class UserController {
     @PostMapping("transfer")
     public BankResponse transfer(@RequestBody TransferRequest transferRequest) {
         return userService.transfer(transferRequest);
+    }
+
+    @GetMapping("transactionHistory")
+    public List<TransactionDTO> transactionHistory(@RequestParam String accountNumber ,
+                                                @RequestParam String startDateStr,
+                                                @RequestParam String endDateStr)  {
+        return transactionService.getBankStatement(accountNumber , startDateStr, endDateStr);
     }
 }

@@ -7,6 +7,7 @@ import com.kira.Banking_System.utils.AccountUtils;
 import com.kira.Banking_System.utils.SimpleEmailService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,11 +19,15 @@ public class UserServiceImpl implements UserService {
     private final UserRepo userRepo;
     private final EmailService emailService;
     private final SimpleEmailService simpleEmailService;
+    private final TransactionService transactionService;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepo userRepo, EmailService emailService, SimpleEmailService simpleEmailService) {
+    public UserServiceImpl(UserRepo userRepo, EmailService emailService, SimpleEmailService simpleEmailService, TransactionService transactionService, PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
         this.emailService =  emailService;
         this.simpleEmailService = simpleEmailService;
+        this.transactionService = transactionService;
+        this.passwordEncoder = passwordEncoder;
     }
 
 
@@ -31,8 +36,8 @@ public class UserServiceImpl implements UserService {
         // Validate the user exists
         if(userRepo.existsByEmail(userRequest.getEmail())) {
             BankResponse response = BankResponse.builder()
-                    .ResponseCode(AccountUtils.ACCOUNT_EXISTS_NO)
-                    .ResponseMessage(AccountUtils.ACCOUNT_EXISTS_MESSAGE)
+                    .ResponseCode(AccountUtils.USER_ALREADY_EXISTS_CODE)
+                    .ResponseMessage(AccountUtils.USER_ALREADY_EXISTS_CODE)
                     .accountInfo(null)
                     .build();
             return response;
@@ -42,6 +47,7 @@ public class UserServiceImpl implements UserService {
                 .firstname(userRequest.getFirstname())
                 .lastname(userRequest.getLastname())
                 .email(userRequest.getEmail())
+                .password(passwordEncoder.encode(userRequest.getPassword())) // Assume passwordEncoder is a valid encoder
                 .gender(userRequest.getGender())
                 .stateOfOrigin(userRequest.getStateOfOrigin())
                 .address(userRequest.getAddress())
@@ -68,8 +74,8 @@ public class UserServiceImpl implements UserService {
 
         // Create a response indicating success
         BankResponse response = BankResponse.builder()
-                .ResponseCode(AccountUtils.ACCOUNT_CREATED_SUCCESSFULLY)
-                .ResponseMessage(AccountUtils.ACCOUNT_CREATED_MESSAGE)
+                .ResponseCode(AccountUtils.ACCOUNT_CREDIT_SUCCESS_CODE)
+                .ResponseMessage(AccountUtils.ACCOUNT_CREDIT_SUCCESS_MESSAGE)
                 .accountInfo(AccountInfo.builder()
                         .accountName(savedUser.getFirstname() + " " + savedUser.getLastname())
                         .balance(savedUser.getBalance())
@@ -133,8 +139,8 @@ public class UserServiceImpl implements UserService {
         user.setBalance(updatedBalance);
         userRepo.save(user);
         return BankResponse.builder()
-                .ResponseCode(AccountUtils.CREDIT_SUCCESS_CODE)
-                .ResponseMessage(AccountUtils.CREDIT_SUCCESS_MESSAGE)
+                .ResponseCode(AccountUtils.ACCOUNT_CREDIT_SUCCESS_CODE)
+                .ResponseMessage(AccountUtils.ACCOUNT_CREDIT_SUCCESS_MESSAGE)
                 .accountInfo(AccountInfo.builder()
                         .accountName(user.getFirstname() + " " + user.getLastname())
                         .balance(updatedBalance)
@@ -177,6 +183,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public BankResponse transfer(TransferRequest transferRequest) {
+        // Validate source and destination accounts
         User sourceUser = userRepo.findByAccountNumber(transferRequest.getSourceAccountNumber());
         User destinationUser = userRepo.findByAccountNumber(transferRequest.getDestinationAccountNumber());
 
@@ -224,7 +231,8 @@ public class UserServiceImpl implements UserService {
                 "Best regards,\n" +
                 "The Banking System Team");
 
-
+        // Save transaction records
+        transactionService.saveTransaction(sourceUser.getAccountNumber(), amount, "debit");
 
         return BankResponse.builder()
                 .ResponseCode("00")
