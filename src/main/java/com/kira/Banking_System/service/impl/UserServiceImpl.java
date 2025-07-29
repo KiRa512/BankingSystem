@@ -1,5 +1,6 @@
 package com.kira.Banking_System.service.impl;
 
+import com.kira.Banking_System.config.JwtTokenProvider;
 import com.kira.Banking_System.dto.*;
 import com.kira.Banking_System.entity.User;
 import com.kira.Banking_System.repository.UserRepo;
@@ -7,6 +8,10 @@ import com.kira.Banking_System.utils.AccountUtils;
 import com.kira.Banking_System.utils.SimpleEmailService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,13 +26,17 @@ public class UserServiceImpl implements UserService {
     private final SimpleEmailService simpleEmailService;
     private final TransactionService transactionService;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authManager;
+    private final JwtTokenProvider jwtTokenProvider;
 
-    public UserServiceImpl(UserRepo userRepo, EmailService emailService, SimpleEmailService simpleEmailService, TransactionService transactionService, PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(UserRepo userRepo, EmailService emailService, SimpleEmailService simpleEmailService, TransactionService transactionService, PasswordEncoder passwordEncoder, AuthenticationManager authManager, JwtTokenProvider jwtTokenProvider) {
         this.userRepo = userRepo;
         this.emailService =  emailService;
         this.simpleEmailService = simpleEmailService;
         this.transactionService = transactionService;
         this.passwordEncoder = passwordEncoder;
+        this.authManager = authManager;
+        this.jwtTokenProvider = jwtTokenProvider;
     }
 
 
@@ -47,6 +56,7 @@ public class UserServiceImpl implements UserService {
                 .firstname(userRequest.getFirstname())
                 .lastname(userRequest.getLastname())
                 .email(userRequest.getEmail())
+                .username(userRequest.getUsername())
                 .password(passwordEncoder.encode(userRequest.getPassword())) // Assume passwordEncoder is a valid encoder
                 .gender(userRequest.getGender())
                 .stateOfOrigin(userRequest.getStateOfOrigin())
@@ -245,4 +255,20 @@ public class UserServiceImpl implements UserService {
                 .build();
         }
 
+    @Override
+    public String login(LogInDTO logInUser) {
+        try {
+            Authentication authentication = authManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(logInUser.getUsername(), logInUser.getPassword())
+            );
+            if (authentication.isAuthenticated()) {
+                return jwtTokenProvider.generateToken(authentication);
+            } else {
+                throw new RuntimeException("Invalid username or password");
+            }
+        } catch (AuthenticationException e) {
+            System.out.println("Authentication failed: " + e.getMessage());
+            throw new RuntimeException("Invalid username or password", e);
+        }
     }
+}

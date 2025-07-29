@@ -2,6 +2,7 @@ package com.kira.Banking_System.controllers;
 
 import com.kira.Banking_System.dto.*;
 import com.kira.Banking_System.entity.Transaction;
+import com.kira.Banking_System.entity.User;
 import com.kira.Banking_System.service.impl.TransactionService;
 import com.kira.Banking_System.service.impl.UserService;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +23,11 @@ public class UserController {
     @PostMapping
     public BankResponse createAccount(@RequestBody UserRequest userRequest){
         return userService.createUser(userRequest);
+    }
+
+    @PostMapping("login")
+    public String login(@RequestBody LogInDTO logInUser) {
+        return userService.login(logInUser);
     }
 
 

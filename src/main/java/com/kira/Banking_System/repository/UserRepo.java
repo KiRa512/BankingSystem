@@ -11,4 +11,5 @@ public interface UserRepo extends JpaRepository<User, Long> {
     boolean existsByAccountNumber(String accountNumber);
 
     User findByAccountNumber(String accountNumber);
+    User findByUsername(String username);
 }
