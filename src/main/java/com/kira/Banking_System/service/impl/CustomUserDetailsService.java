@@ -22,11 +22,11 @@ public class CustomUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("User not found with username: " + username);
         }
                
-        // You may need to adapt this if your User entity does not implement UserDetails
+
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getUsername())
                 .password(user.getPassword())
-                .authorities("USER") // or user.getRoles() if you have roles
+                .authorities("USER")
                 .build();
     }
 }

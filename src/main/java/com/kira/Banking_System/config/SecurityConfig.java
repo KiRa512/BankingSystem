@@ -28,12 +28,11 @@ public class SecurityConfig {
     @Autowired
     private CustomUserDetailsService customUserDetailsService;
     
-//    @Autowired
-//    private JwtAuthenticationFilter jwtAuthFilter;
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
     @Bean
     public UserDetailsService userDetailsService() {
         return customUserDetailsService;
@@ -65,7 +64,7 @@ public class SecurityConfig {
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(customUserDetailsService); // ✅ inject your service
+        provider.setUserDetailsService(customUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
